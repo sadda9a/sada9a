@@ -1,0 +1,1438 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>SAB7A - السبحة الرقمية الفاخرة</title>
+    
+    <!-- استيراد خط Amiri للزخارف والذكر و Tajawal للواجهة -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Font Awesome للأيقونات -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        :root {
+            --gold-primary: #F5C344;
+            --gold-glow: rgba(245, 195, 68, 0.35);
+            --bg-royal: #0B132B;
+            --bg-royal-deep: #060B19;
+        }
+
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-tap-highlight-color: transparent;
+            touch-action: none; /* منع تمرير الصفحة أثناء سحب الحبات */
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            width: 100vw;
+            height: 100dvh;
+            overflow: hidden;
+            background: radial-gradient(circle at 50% 25%, #162447 0%, var(--bg-royal) 55%, var(--bg-royal-deep) 100%);
+            font-family: 'Tajawal', sans-serif;
+            color: #ffffff;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* خلفية النقوش الإسلامية الهندسية الخفيفة */
+        .islamic-pattern-bg {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            opacity: 0.06;
+            background-image: url("data:image/svg+xml,%3Csvg width='80' height='80' viewBox='0 0 80 80' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' stroke='%23ffffff' stroke-width='1'%3E%3Cpath d='M40 0 L80 40 L40 80 L0 40 Z'/%3E%3Cpath d='M40 12 L68 40 L40 68 L12 40 Z'/%3E%3Crect x='14' y='14' width='52' height='52'/%3E%3Ccircle cx='40' cy='40' r='8'/%3E%3C/g%3E%3C/svg%3E");
+            z-index: 0;
+        }
+
+        /* إضاءة محيطية ناعمة */
+        .ambient-glow {
+            position: fixed;
+            top: 15%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 340px;
+            height: 340px;
+            background: radial-gradient(circle, rgba(245, 195, 68, 0.08) 0%, transparent 70%);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        /* خط الذكر العربي الأصيل */
+        .dhikr-font {
+            font-family: 'Amiri', serif;
+            text-shadow: 0 4px 20px rgba(0, 0, 0, 0.6);
+        }
+
+        /* إطار العداد الذهبي المطابق للصورة */
+        .counter-frame {
+            border: 3px solid var(--gold-primary);
+            border-radius: 18px;
+            background: rgba(11, 19, 43, 0.65);
+            backdrop-filter: blur(8px);
+            box-shadow: 0 0 25px rgba(245, 195, 68, 0.18), inset 0 0 15px rgba(245, 195, 68, 0.1);
+            transition: transform 0.15s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s ease;
+        }
+
+        .counter-pulse {
+            transform: scale(1.08);
+            box-shadow: 0 0 35px rgba(245, 195, 68, 0.45), inset 0 0 20px rgba(245, 195, 68, 0.25);
+        }
+
+        /* لوحة الرسم التفاعلية للسبحة */
+        #tasbihCanvas {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 5;
+            cursor: grab;
+        }
+
+        #tasbihCanvas:active {
+            cursor: grabbing;
+        }
+
+        /* شريط الأدوات العلوي والسفلي مع دعم وضع التركيز */
+        .ui-chrome {
+            transition: opacity 0.35s ease, transform 0.35s ease;
+            z-index: 20;
+        }
+
+        body.focus-mode .ui-chrome-hideable {
+            opacity: 0;
+            pointer-events: none;
+            transform: translateY(-10px);
+        }
+
+        body.focus-mode .ui-bottom-hideable {
+            opacity: 0;
+            pointer-events: none;
+            transform: translateY(20px);
+        }
+
+        /* النوافذ المنبثقة (Modals) */
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(4, 8, 20, 0.8);
+            backdrop-filter: blur(10px);
+            z-index: 50;
+            display: none;
+            align-items: flex-end;
+            justify-content: center;
+            opacity: 0;
+            transition: opacity 0.25s ease;
+        }
+
+        @media (min-width: 640px) {
+            .modal-backdrop {
+                align-items: center;
+            }
+        }
+
+        .modal-backdrop.active {
+            display: flex;
+            opacity: 1;
+        }
+
+        .modal-card {
+            background: linear-gradient(180deg, #132043 0%, #0B132B 100%);
+            border: 1px solid rgba(245, 195, 68, 0.25);
+            width: 100%;
+            max-width: 480px;
+            max-height: 85vh;
+            border-radius: 28px 28px 0 0;
+            padding: 24px;
+            overflow-y: auto;
+            touch-action: pan-y;
+            box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.6);
+            transform: translateY(30px);
+            transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        @media (min-width: 640px) {
+            .modal-card {
+                border-radius: 24px;
+                transform: scale(0.95);
+            }
+        }
+
+        .modal-backdrop.active .modal-card {
+            transform: translateY(0) scale(1);
+        }
+
+        /* تخصيص شريط التمرير داخل النوافذ */
+        .modal-card::-webkit-scrollbar {
+            width: 5px;
+        }
+        .modal-card::-webkit-scrollbar-thumb {
+            background: rgba(245, 195, 68, 0.3);
+            border-radius: 10px;
+        }
+
+        /* تلميح السحب المتحرك */
+        @keyframes swipeHintAnim {
+            0% { transform: translate(0, 0) scale(0.9); opacity: 0; }
+            25% { opacity: 0.9; }
+            75% { transform: translate(55px, -85px) scale(1); opacity: 0.9; }
+            100% { transform: translate(75px, -115px) scale(0.95); opacity: 0; }
+        }
+
+        .swipe-hand-hint {
+            animation: swipeHintAnim 2.2s infinite ease-in-out;
+            pointer-events: none;
+        }
+
+        /* أزرار زجاجية أنيقة */
+        .glass-btn {
+            background: rgba(255, 255, 255, 0.07);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            backdrop-filter: blur(8px);
+            transition: all 0.2s ease;
+        }
+        .glass-btn:hover, .glass-btn:active {
+            background: rgba(245, 195, 68, 0.18);
+            border-color: rgba(245, 195, 68, 0.45);
+            color: #F5C344;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- خلفية النقوش الإسلامية -->
+    <div class="islamic-pattern-bg"></div>
+    <div class="ambient-glow"></div>
+
+    <!-- الشريط العلوي (أدوات التحكم والشاشة الكاملة ووضع التركيز) -->
+    <header class="ui-chrome relative w-full px-4 pt-4 pb-2 flex items-center justify-between">
+        <!-- أزرار اليمين: وضع التركيز + الشاشة الكاملة -->
+        <div class="flex items-center gap-2">
+            <button id="btnFocusMode" onclick="toggleFocusMode()" title="وضع التركيز (إخفاء القوائم)" class="glass-btn w-10 h-10 rounded-full flex items-center justify-center text-slate-200">
+                <i id="focusIcon" class="fa-solid fa-eye"></i>
+            </button>
+            <button id="btnFullscreen" onclick="toggleFullscreen()" title="ملء الشاشة" class="glass-btn ui-chrome-hideable w-10 h-10 rounded-full flex items-center justify-center text-slate-200">
+                <i id="fullscreenIcon" class="fa-solid fa-expand"></i>
+            </button>
+        </div>
+
+        <!-- الشعار في المنتصف -->
+        <div class="ui-chrome-hideable flex items-center gap-1.5">
+            <span class="text-xs tracking-widest uppercase font-bold text-amber-400/90 bg-amber-400/10 border border-amber-400/20 px-3 py-1 rounded-full">
+                SAB7A
+            </span>
+        </div>
+
+        <!-- أزرار اليسار: الصوت + تصفير العداد -->
+        <div class="ui-chrome-hideable flex items-center gap-2">
+            <button id="btnSound" onclick="toggleSound()" title="الصوت والاهتزاز" class="glass-btn w-10 h-10 rounded-full flex items-center justify-center text-amber-400">
+                <i id="soundIcon" class="fa-solid fa-volume-high"></i>
+            </button>
+            <button onclick="confirmReset()" title="تصفير العداد الحالي" class="glass-btn w-10 h-10 rounded-full flex items-center justify-center text-slate-200">
+                <i class="fa-solid fa-rotate-right"></i>
+            </button>
+        </div>
+    </header>
+
+    <!-- منطقة الذكر والعداد الذهبي (مطابقة للصورة المرفقة تماماً) -->
+    <section class="relative z-10 flex flex-col items-center justify-center mt-2 sm:mt-4 px-4 pointer-events-none">
+        
+        <!-- الذكر محاط بزخارف إسلامية جانبية أنيقة -->
+        <div class="flex items-center justify-center gap-3 sm:gap-5 mb-4 pointer-events-auto cursor-pointer" onclick="openModal('dhikrModal')" title="اضغط لتغيير الذكر">
+            <!-- زخرفة يمنى -->
+            <svg class="w-9 h-12 sm:w-11 sm:h-14 text-slate-200/90 shrink-0" viewBox="0 0 60 80" fill="none">
+                <path d="M55 40C42 35 38 15 22 10C30 22 25 32 10 40C25 48 30 58 22 70C38 65 42 45 55 40Z" stroke="currentColor" stroke-width="2" fill="rgba(255,255,255,0.06)"/>
+                <path d="M46 40C36 36 33 22 22 18C27 26 24 34 15 40C24 46 27 54 22 62C33 58 36 44 46 40Z" stroke="currentColor" stroke-width="1.5"/>
+                <circle cx="33" cy="40" r="3.5" fill="#F5C344"/>
+                <circle cx="20" cy="40" r="2" fill="currentColor"/>
+            </svg>
+
+            <!-- نص الذكر -->
+            <h1 id="currentDhikrText" class="dhikr-font text-4xl sm:text-5xl font-bold text-white tracking-wide text-center leading-tight">
+                الله أكبر
+            </h1>
+
+            <!-- زخرفة يسرى (معكوسة) -->
+            <svg class="w-9 h-12 sm:w-11 sm:h-14 text-slate-200/90 shrink-0 transform scale-x-[-1]" viewBox="0 0 60 80" fill="none">
+                <path d="M55 40C42 35 38 15 22 10C30 22 25 32 10 40C25 48 30 58 22 70C38 65 42 45 55 40Z" stroke="currentColor" stroke-width="2" fill="rgba(255,255,255,0.06)"/>
+                <path d="M46 40C36 36 33 22 22 18C27 26 24 34 15 40C24 46 27 54 22 62C33 58 36 44 46 40Z" stroke="currentColor" stroke-width="1.5"/>
+                <circle cx="33" cy="40" r="3.5" fill="#F5C344"/>
+                <circle cx="20" cy="40" r="2" fill="currentColor"/>
+            </svg>
+        </div>
+
+        <!-- صندوق العداد الذهبي -->
+        <div id="counterBox" class="counter-frame px-7 py-2.5 sm:px-9 sm:py-3 min-w-[115px] flex flex-col items-center justify-center">
+            <span id="counterDisplay" class="dhikr-font text-4xl sm:text-5xl font-bold text-white leading-none">0</span>
+            <span id="targetIndicator" class="text-[11px] text-amber-300/80 font-medium mt-1 hidden">من 33</span>
+        </div>
+
+    </section>
+
+    <!-- تلميح السحب بالإصبع للمستخدم الجديد -->
+    <div id="swipeHint" class="fixed bottom-32 left-12 z-10 flex flex-col items-center pointer-events-none transition-opacity duration-500">
+        <div class="swipe-hand-hint flex flex-col items-center text-amber-300/90">
+            <i class="fa-solid fa-arrow-up-right-dots text-2xl mb-1"></i>
+            <i class="fa-solid fa-hand-pointer text-3xl drop-shadow-lg"></i>
+        </div>
+        <span class="text-xs text-slate-300/80 bg-slate-900/70 px-3 py-1 rounded-full border border-white/10 mt-2">
+            اسحب الحبة للأعلى للتسبيح
+        </span>
+    </div>
+
+    <!-- لوحة السبحة ثلاثية الأبعاد التفاعلية -->
+    <canvas id="tasbihCanvas"></canvas>
+
+    <!-- شريط القوائم السفلي -->
+    <nav class="ui-chrome ui-bottom-hideable fixed bottom-4 left-1/2 -translate-x-1/2 w-[92%] max-w-md z-20">
+        <div class="bg-[#0E1836]/85 backdrop-blur-xl border border-white/15 rounded-2xl p-1.5 shadow-2xl flex items-center justify-around">
+            <button onclick="openModal('dhikrModal')" class="flex flex-col items-center justify-center py-2 px-3 rounded-xl hover:bg-white/10 text-slate-200 hover:text-amber-400 transition">
+                <i class="fa-solid fa-book-open text-lg mb-1"></i>
+                <span class="text-[11px] font-medium">الأذكار</span>
+            </button>
+
+            <button onclick="openModal('materialsModal')" class="flex flex-col items-center justify-center py-2 px-3 rounded-xl hover:bg-white/10 text-slate-200 hover:text-amber-400 transition">
+                <i class="fa-solid fa-gem text-lg mb-1 text-amber-400"></i>
+                <span class="text-[11px] font-medium">الخامات (12)</span>
+            </button>
+
+            <button onclick="openModal('statsModal')" class="flex flex-col items-center justify-center py-2 px-3 rounded-xl hover:bg-white/10 text-slate-200 hover:text-amber-400 transition">
+                <i class="fa-solid fa-chart-simple text-lg mb-1"></i>
+                <span class="text-[11px] font-medium">الإحصائيات</span>
+            </button>
+
+            <button onclick="downloadAppCode()" class="flex flex-col items-center justify-center py-2 px-3 rounded-xl hover:bg-white/10 text-slate-200 hover:text-amber-400 transition">
+                <i class="fa-solid fa-download text-lg mb-1"></i>
+                <span class="text-[11px] font-medium">تنزيل الكود</span>
+            </button>
+
+            <button onclick="openModal('supportModal')" class="flex flex-col items-center justify-center py-2 px-3 rounded-xl hover:bg-white/10 text-slate-200 hover:text-rose-400 transition">
+                <i class="fa-solid fa-heart text-lg mb-1 text-rose-400"></i>
+                <span class="text-[11px] font-medium">الدعم</span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- إشعار منبثق صغير (Toast) بديل alert -->
+    <div id="toastMsg" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 bg-slate-900/95 border border-amber-400/50 text-amber-300 px-5 py-2.5 rounded-full text-sm font-medium shadow-2xl opacity-0 pointer-events-none transition-all duration-300 transform -translate-y-3">
+        تم التحديث بنجاح
+    </div>
+
+    <!-- ==================== النوافذ المنبثقة (MODALS) ==================== -->
+
+    <!-- 1. نافذة الأذكار والأهداف -->
+    <div id="dhikrModal" class="modal-backdrop" onclick="closeModalOnBackdrop(event, 'dhikrModal')">
+        <div class="modal-card">
+            <div class="flex items-center justify-between mb-5">
+                <h2 class="text-xl font-bold text-amber-400 flex items-center gap-2">
+                    <i class="fa-solid fa-book-open"></i> اختر الذكر والهدف
+                </h2>
+                <button onclick="closeModal('dhikrModal')" class="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center text-slate-300 hover:text-white">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <!-- تحديد الهدف -->
+            <div class="mb-5">
+                <label class="block text-xs text-slate-400 mb-2">هدف الدورة الواحدة:</label>
+                <div class="grid grid-cols-3 gap-2">
+                    <button onclick="setTarget(33)" id="targetBtn33" class="target-btn py-2 rounded-xl border border-white/15 bg-white/5 text-sm font-bold transition">33 تسبيحة</button>
+                    <button onclick="setTarget(100)" id="targetBtn100" class="target-btn py-2 rounded-xl border border-white/15 bg-white/5 text-sm font-bold transition">100 تسبيحة</button>
+                    <button onclick="setTarget(0)" id="targetBtn0" class="target-btn py-2 rounded-xl border border-amber-400 bg-amber-400/20 text-amber-300 text-sm font-bold transition">مفتوح ∞</button>
+                </div>
+            </div>
+
+            <!-- إضافة ذكر مخصص -->
+            <div class="mb-5">
+                <label class="block text-xs text-slate-400 mb-2">إضافة ذكر جديد:</label>
+                <div class="flex gap-2">
+                    <input type="text" id="customDhikrInput" placeholder="اكتب الذكر هنا..." class="flex-1 bg-white/5 border border-white/15 rounded-xl px-4 py-2.5 text-sm text-white placeholder-slate-400 focus:outline-none focus:border-amber-400" style="user-select: text; -webkit-user-select: text;">
+                    <button onclick="addCustomDhikr()" class="bg-amber-400 hover:bg-amber-500 text-slate-950 font-bold px-4 py-2.5 rounded-xl text-sm transition">
+                        إضافة
+                    </button>
+                </div>
+            </div>
+
+            <!-- قائمة الأذكار -->
+            <div id="dhikrList" class="space-y-2"></div>
+        </div>
+    </div>
+
+    <!-- 2. نافذة الخامات الـ 12 الفاخرة -->
+    <div id="materialsModal" class="modal-backdrop" onclick="closeModalOnBackdrop(event, 'materialsModal')">
+        <div class="modal-card">
+            <div class="flex items-center justify-between mb-4">
+                <div>
+                    <h2 class="text-xl font-bold text-amber-400 flex items-center gap-2">
+                        <i class="fa-solid fa-gem"></i> خامات السبحة الفاخرة
+                    </h2>
+                    <p class="text-xs text-slate-400 mt-0.5">اختر نوع الأحجار الكريمة والأخشاب النادرة</p>
+                </div>
+                <button onclick="closeModal('materialsModal')" class="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center text-slate-300 hover:text-white">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <div id="materialsGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-3 mt-4"></div>
+        </div>
+    </div>
+
+    <!-- 3. نافذة الإحصائيات -->
+    <div id="statsModal" class="modal-backdrop" onclick="closeModalOnBackdrop(event, 'statsModal')">
+        <div class="modal-card">
+            <div class="flex items-center justify-between mb-5">
+                <h2 class="text-xl font-bold text-amber-400 flex items-center gap-2">
+                    <i class="fa-solid fa-chart-simple"></i> سجل التسبيح والإحصائيات
+                </h2>
+                <button onclick="closeModal('statsModal')" class="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center text-slate-300 hover:text-white">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3 mb-5">
+                <div class="bg-white/5 border border-white/10 rounded-2xl p-4 text-center">
+                    <span class="text-xs text-slate-400 block mb-1">تسبيحات اليوم</span>
+                    <span id="statToday" class="text-3xl font-extrabold text-amber-400">0</span>
+                </div>
+                <div class="bg-white/5 border border-white/10 rounded-2xl p-4 text-center">
+                    <span class="text-xs text-slate-400 block mb-1">الإجمالي الكلي</span>
+                    <span id="statTotal" class="text-3xl font-extrabold text-emerald-400">0</span>
+                </div>
+            </div>
+
+            <div class="bg-white/5 border border-white/10 rounded-2xl p-4 mb-5 flex items-center justify-between">
+                <div>
+                    <span class="text-sm font-bold text-white block">سلسلة الاستمرار اليومي</span>
+                    <span class="text-xs text-slate-400">حافظ على وردك اليومي من الذكر</span>
+                </div>
+                <div class="flex items-center gap-1.5 bg-amber-400/20 border border-amber-400/40 px-3 py-1.5 rounded-xl text-amber-300 font-bold">
+                    <i class="fa-solid fa-fire text-orange-400"></i>
+                    <span id="statStreak">1 يوم</span>
+                </div>
+            </div>
+
+            <button onclick="resetAllStats()" class="w-full py-2.5 rounded-xl border border-rose-500/30 text-rose-400 hover:bg-rose-500/10 text-xs font-bold transition">
+                إعادة ضبط جميع الإحصائيات
+            </button>
+        </div>
+    </div>
+
+    <!-- 4. نافذة تأكيد التصفير -->
+    <div id="resetModal" class="modal-backdrop" onclick="closeModalOnBackdrop(event, 'resetModal')">
+        <div class="modal-card text-center">
+            <div class="w-14 h-14 rounded-full bg-amber-400/15 border border-amber-400/30 text-amber-400 flex items-center justify-center text-2xl mx-auto mb-3">
+                <i class="fa-solid fa-rotate-right"></i>
+            </div>
+            <h3 class="text-lg font-bold text-white mb-1">تصفير العداد الحالي؟</h3>
+            <p class="text-xs text-slate-400 mb-5">سيتم إعادة العداد الحالي إلى الصفر مع الاحتفاظ بإجمالي إحصائياتك.</p>
+            <div class="flex gap-3">
+                <button onclick="executeReset()" class="flex-1 bg-amber-400 hover:bg-amber-500 text-slate-950 font-bold py-2.5 rounded-xl text-sm transition">
+                    نعم، صفّر العداد
+                </button>
+                <button onclick="closeModal('resetModal')" class="flex-1 bg-white/10 hover:bg-white/15 text-white font-bold py-2.5 rounded-xl text-sm transition">
+                    إلغاء
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 5. نافذة دعم التطبيق -->
+    <div id="supportModal" class="modal-backdrop" onclick="closeModalOnBackdrop(event, 'supportModal')">
+        <div class="modal-card text-center">
+            <div class="w-14 h-14 rounded-full bg-rose-500/15 border border-rose-500/30 text-rose-400 flex items-center justify-center text-2xl mx-auto mb-3">
+                <i class="fa-solid fa-heart"></i>
+            </div>
+            <h3 class="text-xl font-bold text-white mb-2">ادعم تطوير تطبيق SAB7A</h3>
+            <p class="text-xs text-slate-300 leading-relaxed mb-5">
+                هذا التطبيق صُمم بكل حب ليكون رفيقك اليومي في ذكر الله بدون أي إعلانات مزعجة. مساهمتك ومشاركتك للتطبيق تساعدنا في تطويره وإضافة المزيد من الميزات المجانية للجميع.
+            </p>
+            <div class="space-y-2.5">
+                <button onclick="shareApp()" class="w-full bg-amber-400 hover:bg-amber-500 text-slate-950 font-bold py-3 rounded-xl text-sm flex items-center justify-center gap-2 transition">
+                    <i class="fa-solid fa-share-nodes"></i> شارك التطبيق كصدقة جارية
+                </button>
+                <button onclick="downloadAppCode()" class="w-full bg-white/10 hover:bg-white/15 text-white font-bold py-3 rounded-xl text-sm flex items-center justify-center gap-2 transition">
+                    <i class="fa-solid fa-file-code"></i> تحميل نسخة الكود الكاملة (HTML)
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /* ============================================================================
+           1. البيانات والحالة العامة للتطبيق (Application State & 12 Luxury Materials)
+           ============================================================================ */
+        const MATERIALS = [
+            {
+                id: 'ebony_gold',
+                name: 'أبنوس مطعم بالذهب',
+                desc: 'خشب الأبنوس الأسود الملكي مرصع بنقاط الذهب (الافتراضي)',
+                baseColor: '#121214',
+                highlightColor: '#3E3E45',
+                shadowColor: '#040405',
+                cordColor: '#5C3A21',
+                pattern: 'gold_dots',
+                accent: '#F5C344',
+                pitch: 320
+            },
+            {
+                id: 'royal_amber',
+                name: 'كهرمان ملكي',
+                desc: 'كهرمان بلطي دافئ بشفافية عسلية ساحرة',
+                baseColor: '#D97706',
+                highlightColor: '#FDE68A',
+                shadowColor: '#78350F',
+                cordColor: '#92400E',
+                pattern: 'amber_glow',
+                accent: '#FBBF24',
+                pitch: 420
+            },
+            {
+                id: 'turquoise',
+                name: 'فيروز نيشابوري',
+                desc: 'حجر الفيروز الأزرق المخضر بعروق ذهبية طبيعية',
+                baseColor: '#0D9488',
+                highlightColor: '#5EEAD4',
+                shadowColor: '#115E59',
+                cordColor: '#B45309',
+                pattern: 'veins',
+                accent: '#2DD4BF',
+                pitch: 380
+            },
+            {
+                id: 'pearl',
+                name: 'لؤلؤ طبيعي',
+                desc: 'لؤلؤ بحري ناصع ببريق قزحي ناعم',
+                baseColor: '#E2E8F0',
+                highlightColor: '#FFFFFF',
+                shadowColor: '#94A3B8',
+                cordColor: '#CBD5E1',
+                pattern: 'pearl_sheen',
+                accent: '#F8FAFC',
+                pitch: 460
+            },
+            {
+                id: 'red_agate',
+                name: 'عقيق يماني أحمر',
+                desc: 'عقيق أحمر عميق بلمعة زجاجية فاخرة',
+                baseColor: '#991B1B',
+                highlightColor: '#F87171',
+                shadowColor: '#450A0A',
+                cordColor: '#7F1D1D',
+                pattern: 'none',
+                accent: '#EF4444',
+                pitch: 390
+            },
+            {
+                id: 'emerald',
+                name: 'زمرد ملكي',
+                desc: 'زمرد أخضر زمردي غني بعمق بلوري',
+                baseColor: '#047857',
+                highlightColor: '#6EE7B7',
+                shadowColor: '#022C22',
+                cordColor: '#D97706',
+                pattern: 'none',
+                accent: '#10B981',
+                pitch: 410
+            },
+            {
+                id: 'lapis',
+                name: 'لازورد أزرق',
+                desc: 'حجر اللازورد الملكي مرصع ببريق البيريت الذهبي',
+                baseColor: '#1E3A8A',
+                highlightColor: '#60A5FA',
+                shadowColor: '#0F172A',
+                cordColor: '#D97706',
+                pattern: 'gold_flecks',
+                accent: '#3B82F6',
+                pitch: 370
+            },
+            {
+                id: 'sandalwood',
+                name: 'خشب الصندل',
+                desc: 'خشب صندل طبيعي دافئ بملمس حريري',
+                baseColor: '#7C2D12',
+                highlightColor: '#C2410C',
+                shadowColor: '#431407',
+                cordColor: '#451A03',
+                pattern: 'wood_grain',
+                accent: '#EA580C',
+                pitch: 280
+            },
+            {
+                id: 'crystal',
+                name: 'كريستال شفاف',
+                desc: 'بلور كريستالي صافي يعكس الضوء ببريق ألماسي',
+                baseColor: '#38BDF8',
+                highlightColor: '#FFFFFF',
+                shadowColor: '#0369A1',
+                cordColor: '#E0F2FE',
+                pattern: 'crystal_facet',
+                accent: '#7DD3FC',
+                pitch: 520
+            },
+            {
+                id: 'silver',
+                name: 'فضة عيار 925',
+                desc: 'حبات فضية مصقولة بنقوش شرقية دقيقة',
+                baseColor: '#64748B',
+                highlightColor: '#F1F5F9',
+                shadowColor: '#1E293B',
+                cordColor: '#334155',
+                pattern: 'silver_ring',
+                accent: '#CBD5E1',
+                pitch: 490
+            },
+            {
+                id: 'marble',
+                name: 'رخام كرارا',
+                desc: 'رخام أبيض ملكي بعروق رمادية هادئة',
+                baseColor: '#CBD5E1',
+                highlightColor: '#FFFFFF',
+                shadowColor: '#64748B',
+                cordColor: '#475569',
+                pattern: 'veins',
+                accent: '#94A3B8',
+                pitch: 350
+            },
+            {
+                id: 'tigers_eye',
+                name: 'عين النمر',
+                desc: 'حجر عين النمر البني الذهبي بتموجات ضوئية',
+                baseColor: '#713F12',
+                highlightColor: '#FACC15',
+                shadowColor: '#271404',
+                cordColor: '#422006',
+                pattern: 'tiger_band',
+                accent: '#EAB308',
+                pitch: 360
+            }
+        ];
+
+        const DEFAULT_DHIKRS = [
+            "الله أكبر",
+            "سبحان الله",
+            "الحمد لله",
+            "لا إله إلا الله",
+            "أستغفر الله العظيم",
+            "اللهم صلِّ وسلم على نبينا محمد",
+            "سبحان الله وبحمده ، سبحان الله العظيم",
+            "لا حول ولا قوة إلا بالله"
+        ];
+
+        let state = {
+            count: 0,
+            target: 0, // 0 = مفتوح
+            currentDhikr: "الله أكبر",
+            dhikrs: [...DEFAULT_DHIKRS],
+            materialId: 'ebony_gold',
+            soundEnabled: true,
+            focusMode: false,
+            stats: {
+                today: 0,
+                total: 0,
+                lastDate: new Date().toDateString(),
+                streak: 1
+            }
+        };
+
+        // تحميل البيانات المحفوظة من LocalStorage
+        function loadState() {
+            try {
+                const saved = localStorage.getItem('sab7a_pro_state_v2');
+                if (saved) {
+                    const parsed = JSON.parse(saved);
+                    state = { ...state, ...parsed };
+                    
+                    // التحقق من تجديد اليوم للإحصائيات
+                    const todayStr = new Date().toDateString();
+                    if (state.stats.lastDate !== todayStr) {
+                        const yesterday = new Date();
+                        yesterday.setDate(yesterday.getDate() - 1);
+                        if (state.stats.lastDate === yesterday.toDateString()) {
+                            state.stats.streak += 1;
+                        } else {
+                            state.stats.streak = 1;
+                        }
+                        state.stats.today = 0;
+                        state.stats.lastDate = todayStr;
+                    }
+                }
+            } catch (e) {
+                console.warn("Storage load error:", e);
+            }
+        }
+
+        function saveState() {
+            try {
+                localStorage.setItem('sab7a_pro_state_v2', JSON.stringify(state));
+            } catch (e) {
+                console.warn("Storage save error:", e);
+            }
+        }
+
+        /* ============================================================================
+           2. محرك الصوت الواقعي لاصطدام الأحجار (Web Audio API Synthesizer)
+           ============================================================================ */
+        let audioCtx = null;
+
+        function playBeadClickSound(isMilestone = false) {
+            if (!state.soundEnabled) return;
+            try {
+                if (!audioCtx) {
+                    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                }
+                if (audioCtx.state === 'suspended') {
+                    audioCtx.resume();
+                }
+
+                const mat = MATERIALS.find(m => m.id === state.materialId) || MATERIALS[0];
+                const now = audioCtx.currentTime;
+
+                // صوت نقرة الحجر الأساسية (صوت قصير وحاد يحاكي تصادم الخرز)
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                const filter = audioCtx.createBiquadFilter();
+
+                osc.type = 'triangle';
+                const baseFreq = isMilestone ? mat.pitch * 1.45 : mat.pitch + (Math.random() * 25 - 12);
+                osc.frequency.setValueAtTime(baseFreq * 2.2, now);
+                osc.frequency.exponentialRampToValueAtTime(baseFreq * 0.65, now + 0.045);
+
+                filter.type = 'bandpass';
+                filter.frequency.setValueAtTime(baseFreq * 2.5, now);
+                filter.Q.setValueAtTime(3.5, now);
+
+                gain.gain.setValueAtTime(0.001, now);
+                gain.gain.linearRampToValueAtTime(isMilestone ? 0.55 : 0.4, now + 0.004);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + (isMilestone ? 0.18 : 0.065));
+
+                osc.connect(filter);
+                filter.connect(gain);
+                gain.connect(audioCtx.destination);
+
+                osc.start(now);
+                osc.stop(now + (isMilestone ? 0.2 : 0.07));
+
+                // الاهتزاز الحسي (Haptic Feedback)
+                if (navigator.vibrate) {
+                    navigator.vibrate(isMilestone ? [30, 40, 50] : 18);
+                }
+            } catch (e) {
+                // تجاهل أخطاء الصوت في المتصفحات المقيدة
+            }
+        }
+
+        /* ============================================================================
+           3. محرك السبحة المنحنية ثلاثية الأبعاد وفيزياء السحب (Curved 3D Bead Engine)
+           ============================================================================ */
+        const canvas = document.getElementById('tasbihCanvas');
+        const ctx = canvas.getContext('2d');
+        let width = window.innerWidth;
+        let height = window.innerHeight;
+        let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+        // نقاط منحنى بيزيه (Bezier Curve) للخيط من أسفل اليسار إلى أعلى اليمين
+        let P0 = { x: 0, y: 0 };
+        let P1 = { x: 0, y: 0 };
+        let P2 = { x: 0, y: 0 };
+
+        // مواقع الحبات على المنحنى (t بين 0 و 1)
+        // t = 0 هو أسفل اليسار، t = 1 هو أعلى اليمين
+        const REST_ACTIVE_T = 0.23;     // موقع الحبة النشطة الجاهزة للسحب في الأسفل
+        const REST_QUEUE_1_T = 0.085;   // الحبة التالية في الأسفل
+        const REST_QUEUE_2_T = -0.055;  // الحبة التي تليها (تظهر جزئياً من الأسفل كما في الصورة)
+        const REST_TOP_1_T = 0.72;      // الحبة المسحوبة حديثاً في الأعلى
+        const REST_TOP_2_T = 0.88;      // الحبة المسحوبة قبلها في أقصى اليمين
+
+        // متغيرات الحركة والفيزياء
+        let dragProgress = 0;       // 0 = في مكانها بالأسفل، 1 = وصلت للأعلى
+        let isDragging = false;
+        let dragStartPointer = { x: 0, y: 0 };
+        let startDragProgress = 0;
+        let animatingSnap = false;
+        let snapTarget = 0;         // 0 للرجوع أو 1 لإكمال التسبيحة
+        let flyingBeads = [];       // حبات تنزلق إلى خارج الشاشة في أعلى اليمين
+
+        function resizeCanvas() {
+            width = window.innerWidth;
+            height = window.innerHeight;
+            dpr = Math.min(window.devicePixelRatio || 1, 2);
+            canvas.width = width * dpr;
+            canvas.height = height * dpr;
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+            // ضبط مسار الخيط المنحني ليطابق الصورة المرجعية تماماً:
+            // يبدأ من أسفل اليسار (حوالي 22% من العرض) وينحني برشاقة نحو اليمين في المنتصف العلوي
+            P0 = { x: width * 0.23, y: height * 1.03 };
+            P1 = { x: width * 0.34, y: height * 0.44 };
+            P2 = { x: width * 1.06, y: height * 0.31 };
+        }
+
+        // حساب إحداثيات نقطة على منحنى بيزيه التربيعي عند معامل t
+        function getPointOnCurve(t) {
+            const invT = 1 - t;
+            const x = invT * invT * P0.x + 2 * invT * t * P1.x + t * t * P2.x;
+            const y = invT * invT * P0.y + 2 * invT * t * P1.y + t * t * P2.y;
+            return { x, y };
+        }
+
+        // حساب زاوية ميل الخيط عند معامل t لتوجيه الحبة البيضاوية مع الخيط تماماً
+        function getAngleOnCurve(t) {
+            const dx = 2 * (1 - t) * (P1.x - P0.x) + 2 * t * (P2.x - P1.x);
+            const dy = 2 * (1 - t) * (P1.y - P0.y) + 2 * t * (P2.y - P1.y);
+            return Math.atan2(dy, dx);
+        }
+
+        // رسم حبة سبحة واقعية ثلاثية الأبعاد (تطابق شكل حبة الأبنوس المطعمة بالذهب في الصورة)
+        function drawRealisticBead(t, scaleFactor = 1) {
+            if (t < -0.15 || t > 1.15) return;
+
+            const pos = getPointOnCurve(t);
+            const angle = getAngleOnCurve(t);
+            const mat = MATERIALS.find(m => m.id === state.materialId) || MATERIALS[0];
+
+            // أبعاد الحبة البيضاوية الفاخرة
+            const baseRadiusX = Math.min(width, height) * 0.088 * scaleFactor;
+            const radiusX = Math.max(30, Math.min(44, baseRadiusX)); // نصف القطر الطولي على الخيط
+            const radiusY = radiusX * 0.72;                         // نصف القطر العرضي
+
+            ctx.save();
+            ctx.translate(pos.x, pos.y);
+            ctx.rotate(angle);
+
+            // 1. ظل الحبة الواقعي على الخلفية
+            ctx.save();
+            ctx.translate(6, 12);
+            ctx.beginPath();
+            ctx.ellipse(0, 0, radiusX, radiusY, 0, 0, Math.PI * 2);
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.55)';
+            ctx.filter = 'blur(6px)';
+            ctx.fill();
+            ctx.restore();
+
+            // 2. جسم الحبة الأساسي بتدرج إضاءة ثلاثي الأبعاد (3D Radial Gradient)
+            ctx.beginPath();
+            // شكل بيضاوي منحوت بدقة مع فتحات الخيط عند الأطراف
+            ctx.moveTo(-radiusX, 0);
+            ctx.bezierCurveTo(-radiusX, -radiusY * 1.12, radiusX, -radiusY * 1.12, radiusX, 0);
+            ctx.bezierCurveTo(radiusX, radiusY * 1.12, -radiusX, radiusY * 1.12, -radiusX, 0);
+            ctx.closePath();
+
+            const grad = ctx.createRadialGradient(
+                -radiusX * 0.25, -radiusY * 0.38, radiusX * 0.08,
+                0, 0, radiusX * 1.15
+            );
+            grad.addColorStop(0, mat.highlightColor);
+            grad.addColorStop(0.38, mat.baseColor);
+            grad.addColorStop(0.88, mat.shadowColor);
+            grad.addColorStop(1, '#020203');
+
+            ctx.fillStyle = grad;
+            ctx.fill();
+
+            // قص الرسم داخل حدود الحبة لإضافة النقوش واللمعان بدقة
+            ctx.clip();
+
+            // 3. النقوش الخاصة بكل خامة (مثل تطعيمات الذهب الهندسية في الصورة المرفقة)
+            if (mat.pattern === 'gold_dots') {
+                // رسم شبكة النقاط الذهبية الماسية كما في صورة المستخدم تماماً
+                ctx.fillStyle = '#F3D078';
+                const rows = [-2, -1, 0, 1, 2];
+                const cols = [-3, -2, -1, 0, 1, 2, 3];
+                
+                cols.forEach(c => {
+                    rows.forEach(r => {
+                        // تشكيل معين هندسي للنقاط الذهبية
+                        if (Math.abs(c) + Math.abs(r) <= 3) {
+                            const dotX = c * (radiusX * 0.21);
+                            const dotY = r * (radiusY * 0.26) + (c % 2 === 0 ? 0 : radiusY * 0.04);
+                            // تدرج حجم النقطة لإعطاء وهم الانحناء ثلاثي الأبعاد
+                            const distFromCenter = Math.hypot(dotX / radiusX, dotY / radiusY);
+                            const dotRadius = Math.max(0.9, (1 - distFromCenter * 0.55) * (radiusX * 0.045));
+                            
+                            ctx.beginPath();
+                            ctx.arc(dotX, dotY, dotRadius, 0, Math.PI * 2);
+                            ctx.fill();
+                        }
+                    });
+                });
+            } else if (mat.pattern === 'gold_flecks') {
+                ctx.fillStyle = 'rgba(250, 204, 21, 0.7)';
+                for (let i = -2; i <= 2; i++) {
+                    ctx.beginPath();
+                    ctx.arc(i * 9, (i % 2) * 7 - 3, 1.8, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            } else if (mat.pattern === 'veins') {
+                ctx.strokeStyle = 'rgba(255, 255, 255, 0.22)';
+                ctx.lineWidth = 1.5;
+                ctx.beginPath();
+                ctx.moveTo(-radiusX * 0.6, -radiusY * 0.5);
+                ctx.quadraticCurveTo(0, radiusY * 0.2, radiusX * 0.7, -radiusY * 0.3);
+                ctx.stroke();
+            } else if (mat.pattern === 'tiger_band') {
+                const bandGrad = ctx.createLinearGradient(-radiusX, 0, radiusX, 0);
+                bandGrad.addColorStop(0.2, 'transparent');
+                bandGrad.addColorStop(0.5, 'rgba(253, 224, 71, 0.45)');
+                bandGrad.addColorStop(0.8, 'transparent');
+                ctx.fillStyle = bandGrad;
+                ctx.fillRect(-radiusX, -radiusY, radiusX * 2, radiusY * 2);
+            } else if (mat.pattern === 'silver_ring') {
+                ctx.strokeStyle = 'rgba(255,255,255,0.45)';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.moveTo(0, -radiusY);
+                ctx.lineTo(0, radiusY);
+                ctx.stroke();
+            }
+
+            // 4. انعكاس الضوء اللامع العلوي (Specular Gloss Reflection)
+            const glossGrad = ctx.createLinearGradient(0, -radiusY * 0.9, 0, -radiusY * 0.1);
+            glossGrad.addColorStop(0, 'rgba(255, 255, 255, 0.42)');
+            glossGrad.addColorStop(1, 'rgba(255, 255, 255, 0.0)');
+            ctx.beginPath();
+            ctx.ellipse(-radiusX * 0.1, -radiusY * 0.48, radiusX * 0.62, radiusY * 0.26, -0.08, 0, Math.PI * 2);
+            ctx.fillStyle = glossGrad;
+            ctx.fill();
+
+            // 5. ثقوب دخول وخروج الخيط عند طرفي الحبة لزيادة الواقعية
+            ctx.fillStyle = '#050507';
+            ctx.beginPath();
+            ctx.ellipse(-radiusX * 0.96, 0, radiusX * 0.08, radiusY * 0.22, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.beginPath();
+            ctx.ellipse(radiusX * 0.96, 0, radiusX * 0.08, radiusY * 0.22, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.restore();
+        }
+
+        // حلقة الرسم الرئيسية (Render Loop)
+        function renderLoop() {
+            ctx.clearRect(0, 0, width, height);
+
+            // تحديث حركة الانزلاق التلقائي (Snap Animation)
+            if (animatingSnap) {
+                const speed = 0.16;
+                dragProgress += (snapTarget - dragProgress) * speed;
+
+                if (Math.abs(snapTarget - dragProgress) < 0.012) {
+                    dragProgress = snapTarget;
+                    animatingSnap = false;
+
+                    if (snapTarget === 1) {
+                        // اكتملت عملية سحب الحبة بنجاح!
+                        completeSingleTasbih();
+                        dragProgress = 0;
+                    }
+                }
+            }
+
+            // تحديث الحبات المنطلقة في الأعلى
+            for (let i = flyingBeads.length - 1; i >= 0; i--) {
+                flyingBeads[i].t += 0.04;
+                if (flyingBeads[i].t > 1.2) {
+                    flyingBeads.splice(i, 1);
+                }
+            }
+
+            const mat = MATERIALS.find(m => m.id === state.materialId) || MATERIALS[0];
+
+            // 1. رسم خيط السبحة المشدود بانسيابية مع ظل خفيف
+            ctx.save();
+            ctx.beginPath();
+            ctx.moveTo(P0.x, P0.y);
+            ctx.quadraticCurveTo(P1.x, P1.y, P2.x, P2.y);
+            ctx.strokeStyle = 'rgba(0, 0, 0, 0.5)';
+            ctx.lineWidth = 5;
+            ctx.translate(3, 5);
+            ctx.stroke();
+            ctx.restore();
+
+            ctx.save();
+            ctx.beginPath();
+            ctx.moveTo(P0.x, P0.y);
+            ctx.quadraticCurveTo(P1.x, P1.y, P2.x, P2.y);
+            ctx.strokeStyle = mat.cordColor;
+            ctx.lineWidth = 3.5;
+            ctx.lineCap = 'round';
+            ctx.stroke();
+            ctx.restore();
+
+            // 2. حساب مواقع الحبات بناءً على نسبة السحب الحالية (dragProgress)
+            // الحبة النشطة تنتقل من REST_ACTIVE_T (0.23) إلى REST_TOP_1_T (0.72)
+            const activeT = REST_ACTIVE_T + dragProgress * (REST_TOP_1_T - REST_ACTIVE_T);
+            
+            // الحبة التالية في الأسفل تصعد تدريجياً لتأخذ مكان الحبة النشطة
+            const queue1T = REST_QUEUE_1_T + dragProgress * (REST_ACTIVE_T - REST_QUEUE_1_T);
+            
+            // الحبة التي في أقصى الأسفل تصعد لتأخذ مكان queue1
+            const queue2T = REST_QUEUE_2_T + dragProgress * (REST_QUEUE_1_T - REST_QUEUE_2_T);
+
+            // الحبة العلوية الأولى تندفع قليلاً نحو اليمين عند اقتراب الحبة الجديدة منها
+            const pushFactor = Math.max(0, (dragProgress - 0.45) / 0.55);
+            const top1T = REST_TOP_1_T + pushFactor * (REST_TOP_2_T - REST_TOP_1_T);
+            const top2T = REST_TOP_2_T + pushFactor * (1.08 - REST_TOP_2_T);
+
+            // 3. رسم جميع الحبات بالترتيب
+            drawRealisticBead(queue2T);
+            drawRealisticBead(queue1T);
+            drawRealisticBead(top2T);
+            drawRealisticBead(top1T);
+            
+            // رسم الحبات المنطلقة
+            flyingBeads.forEach(b => drawRealisticBead(b.t));
+
+            // رسم الحبة النشطة التي يسحبها المستخدم في المقدمة مع تكبير طفيف جداً أثناء السحب
+            const activeScale = isDragging ? 1.04 : 1.0;
+            drawRealisticBead(activeT, activeScale);
+
+            requestAnimationFrame(renderLoop);
+        }
+
+        /* ============================================================================
+           4. معالجة السحب بالإصبع والماوس (Touch & Mouse Swipe Physics)
+           ============================================================================ */
+        function getPointerPos(e) {
+            if (e.touches && e.touches.length > 0) {
+                return { x: e.touches[0].clientX, y: e.touches[0].clientY };
+            }
+            return { x: e.clientX, y: e.clientY };
+        }
+
+        // إسقاط حركة إصبع المستخدم على منحنى الخيط لحساب مدى التقدم بدقة طبيعية 100%
+        function calculateProgressFromPointer(px, py) {
+            // البحث عن أقرب نقطة على المنحنى بين REST_ACTIVE_T و REST_TOP_1_T
+            let bestT = REST_ACTIVE_T;
+            let minDist = Infinity;
+
+            for (let t = REST_ACTIVE_T; t <= REST_TOP_1_T; t += 0.01) {
+                const pt = getPointOnCurve(t);
+                const d = Math.hypot(px - pt.x, py - pt.y);
+                if (d < minDist) {
+                    minDist = d;
+                    bestT = t;
+                }
+            }
+
+            const rawProgress = (bestT - REST_ACTIVE_T) / (REST_TOP_1_T - REST_ACTIVE_T);
+            return Math.max(0, Math.min(1, rawProgress));
+        }
+
+        function handlePointerDown(e) {
+            if (animatingSnap) return;
+            const pos = getPointerPos(e);
+
+            // التحقق من أن اللمسة قريبة من مسار السبحة أو الحبات السفلية
+            const activePos = getPointOnCurve(REST_ACTIVE_T);
+            const queuePos = getPointOnCurve(REST_QUEUE_1_T);
+            const distToActive = Math.hypot(pos.x - activePos.x, pos.y - activePos.y);
+            const distToQueue = Math.hypot(pos.x - queuePos.x, pos.y - queuePos.y);
+
+            // مساحة لمس مريحة جداً للإبهام (نصف قطر 120 بكسل حول الحبة أو منطقة السحب السفلية)
+            if (distToActive < 130 || distToQueue < 110 || (pos.y > height * 0.35 && pos.x < width * 0.75)) {
+                isDragging = true;
+                dragStartPointer = pos;
+                startDragProgress = dragProgress;
+
+                // إخفاء تلميح السحب فور بدء التفاعل
+                const hint = document.getElementById('swipeHint');
+                if (hint) hint.style.opacity = '0';
+            }
+        }
+
+        function handlePointerMove(e) {
+            if (!isDragging) return;
+            e.preventDefault();
+            const pos = getPointerPos(e);
+
+            // حساب الإزاحة بالاتجاه القطري (من أسفل اليسار إلى أعلى اليمين)
+            const dx = pos.x - dragStartPointer.x;
+            const dy = dragStartPointer.y - pos.y; // للأعلى موجب
+            const swipeDistance = (dx * 0.55 + dy * 0.85);
+            const trackLength = Math.hypot(
+                getPointOnCurve(REST_TOP_1_T).x - getPointOnCurve(REST_ACTIVE_T).x,
+                getPointOnCurve(REST_TOP_1_T).y - getPointOnCurve(REST_ACTIVE_T).y
+            );
+
+            // دمج الإزاحة المباشرة مع تتبع المنحنى لإحساس فيزيائي فائق النعومة
+            const deltaProgress = swipeDistance / (trackLength * 0.85);
+            dragProgress = Math.max(0, Math.min(1, startDragProgress + deltaProgress));
+
+            // إذا وصل المستخدم بالسحب إلى 82% من المسار، تنزلق الحبة تلقائياً وتُحتسب فوراً
+            if (dragProgress >= 0.82) {
+                isDragging = false;
+                animatingSnap = true;
+                snapTarget = 1;
+            }
+        }
+
+        function handlePointerUp() {
+            if (!isDragging) return;
+            isDragging = false;
+            animatingSnap = true;
+
+            // إذا تجاوز السحب 35% من المسار تكمل الحبة صعودها، وإلا تعود برفق لمكانها
+            if (dragProgress >= 0.35) {
+                snapTarget = 1;
+            } else {
+                snapTarget = 0;
+            }
+        }
+
+        // ربط أحداث اللمس والماوس
+        canvas.addEventListener('touchstart', handlePointerDown, { passive: false });
+        canvas.addEventListener('touchmove', handlePointerMove, { passive: false });
+        canvas.addEventListener('touchend', handlePointerUp);
+        canvas.addEventListener('touchcancel', handlePointerUp);
+
+        canvas.addEventListener('mousedown', handlePointerDown);
+        window.addEventListener('mousemove', handlePointerMove);
+        window.addEventListener('mouseup', handlePointerUp);
+
+        /* ============================================================================
+           5. تحديث العداد والإحصائيات وواجهة المستخدم
+           ============================================================================ */
+        function completeSingleTasbih() {
+            state.count += 1;
+            state.stats.today += 1;
+            state.stats.total += 1;
+            state.stats.lastDate = new Date().toDateString();
+
+            const isGoalReached = state.target > 0 && state.count % state.target === 0;
+            playBeadClickSound(isGoalReached);
+
+            // تحديث العداد مع نبضة ذهبية
+            const counterDisplay = document.getElementById('counterDisplay');
+            const counterBox = document.getElementById('counterBox');
+            counterDisplay.textContent = state.count;
+
+            counterBox.classList.remove('counter-pulse');
+            void counterBox.offsetWidth; // إعادة تشغيل الأنيميشن
+            counterBox.classList.add('counter-pulse');
+            setTimeout(() => counterBox.classList.remove('counter-pulse'), 180);
+
+            if (isGoalReached) {
+                showToast(`ما شاء الله! أتممت ${state.count} تسبيحة`);
+            }
+
+            saveState();
+        }
+
+        function updateUI() {
+            document.getElementById('currentDhikrText').textContent = state.currentDhikr;
+            document.getElementById('counterDisplay').textContent = state.count;
+
+            // تحديث مؤشر الهدف
+            const targetInd = document.getElementById('targetIndicator');
+            if (state.target > 0) {
+                targetInd.textContent = `الهدف: ${state.target}`;
+                targetInd.classList.remove('hidden');
+            } else {
+                targetInd.classList.add('hidden');
+            }
+
+            // تحديث أيقونة الصوت
+            const soundIcon = document.getElementById('soundIcon');
+            const btnSound = document.getElementById('btnSound');
+            if (state.soundEnabled) {
+                soundIcon.className = 'fa-solid fa-volume-high';
+                btnSound.classList.add('text-amber-400');
+                btnSound.classList.remove('text-slate-400');
+            } else {
+                soundIcon.className = 'fa-solid fa-volume-xmark';
+                btnSound.classList.remove('text-amber-400');
+                btnSound.classList.add('text-slate-400');
+            }
+
+            // تحديث أزرار الهدف في النافذة
+            [33, 100, 0].forEach(val => {
+                const btn = document.getElementById(`targetBtn${val}`);
+                if (btn) {
+                    if (state.target === val) {
+                        btn.className = 'target-btn py-2 rounded-xl border border-amber-400 bg-amber-400/20 text-amber-300 text-sm font-bold transition';
+                    } else {
+                        btn.className = 'target-btn py-2 rounded-xl border border-white/15 bg-white/5 text-slate-300 text-sm font-bold transition';
+                    }
+                }
+            });
+
+            renderDhikrList();
+            renderMaterialsGrid();
+            updateStatsModal();
+        }
+
+        /* ============================================================================
+           6. ميزة الشاشة الكاملة (Fullscreen) ووضع التركيز (Focus Mode)
+           ============================================================================ */
+        function toggleFullscreen() {
+            const docEl = document.documentElement;
+            const icon = document.getElementById('fullscreenIcon');
+
+            if (!document.fullscreenElement && !document.webkitFullscreenElement) {
+                const requestFs = docEl.requestFullscreen || docEl.webkitRequestFullscreen || docEl.msRequestFullscreen;
+                if (requestFs) {
+                    requestFs.call(docEl).then(() => {
+                        icon.className = 'fa-solid fa-compress';
+                        showToast('تم تفعيل وضع الشاشة الكاملة');
+                    }).catch(() => {
+                        // في حال منع الإطار المضمن ملء الشاشة، نفعّل وضع التركيز الشامل تلقائياً
+                        toggleFocusMode(true);
+                    });
+                } else {
+                    toggleFocusMode(true);
+                }
+            } else {
+                const exitFs = document.exitFullscreen || document.webkitExitFullscreen || document.msExitFullscreen;
+                if (exitFs) {
+                    exitFs.call(document);
+                    icon.className = 'fa-solid fa-expand';
+                }
+            }
+        }
+
+        document.addEventListener('fullscreenchange', () => {
+            const icon = document.getElementById('fullscreenIcon');
+            icon.className = document.fullscreenElement ? 'fa-solid fa-compress' : 'fa-solid fa-expand';
+            setTimeout(resizeCanvas, 100);
+        });
+
+        function toggleFocusMode(forceOn = null) {
+            state.focusMode = forceOn !== null ? forceOn : !state.focusMode;
+            const icon = document.getElementById('focusIcon');
+
+            if (state.focusMode) {
+                document.body.classList.add('focus-mode');
+                icon.className = 'fa-solid fa-eye-slash text-amber-400';
+                showToast('وضع التركيز: تم إخفاء القوائم');
+            } else {
+                document.body.classList.remove('focus-mode');
+                icon.className = 'fa-solid fa-eye';
+            }
+        }
+
+        function toggleSound() {
+            state.soundEnabled = !state.soundEnabled;
+            saveState();
+            updateUI();
+            if (state.soundEnabled) playBeadClickSound(false);
+            showToast(state.soundEnabled ? 'تم تشغيل الصوت والاهتزاز' : 'تم كتم الصوت');
+        }
+
+        /* ============================================================================
+           7. إدارة النوافذ، الأذكار، الخامات، وتنزيل الكود
+           ============================================================================ */
+        function openModal(id) {
+            updateUI();
+            const el = document.getElementById(id);
+            if (el) el.classList.add('active');
+        }
+
+        function closeModal(id) {
+            const el = document.getElementById(id);
+            if (el) el.classList.remove('active');
+        }
+
+        function closeModalOnBackdrop(e, id) {
+            if (e.target.id === id) closeModal(id);
+        }
+
+        function confirmReset() {
+            openModal('resetModal');
+        }
+
+        function executeReset() {
+            state.count = 0;
+            saveState();
+            updateUI();
+            closeModal('resetModal');
+            showToast('تم تصفير العداد');
+        }
+
+        function setTarget(val) {
+            state.target = val;
+            saveState();
+            updateUI();
+        }
+
+        function renderDhikrList() {
+            const container = document.getElementById('dhikrList');
+            container.innerHTML = '';
+
+            state.dhikrs.forEach((text, index) => {
+                const isSelected = text === state.currentDhikr;
+                const item = document.createElement('div');
+                item.className = `flex items-center justify-between p-3.5 rounded-2xl border cursor-pointer transition ${
+                    isSelected 
+                    ? 'bg-amber-400/15 border-amber-400 text-amber-300' 
+                    : 'bg-white/5 border-white/10 text-slate-200 hover:bg-white/10'
+                }`;
+
+                item.innerHTML = `
+                    <span class="dhikr-font text-xl font-bold flex-1" onclick="selectDhikr('${text.replace(/'/g, "\\'")}')">${text}</span>
+                    <div class="flex items-center gap-2">
+                        ${isSelected ? '<i class="fa-solid fa-circle-check text-amber-400"></i>' : ''}
+                        ${index >= DEFAULT_DHIKRS.length ? `
+                            <button onclick="deleteCustomDhikr(${index})" class="text-rose-400 hover:text-rose-300 px-2 py-1">
+                                <i class="fa-solid fa-trash-can text-xs"></i>
+                            </button>
+                        ` : ''}
+                    </div>
+                `;
+                container.appendChild(item);
+            });
+        }
+
+        function selectDhikr(text) {
+            state.currentDhikr = text;
+            state.count = 0;
+            saveState();
+            updateUI();
+            closeModal('dhikrModal');
+            showToast(`تم اختيار: ${text}`);
+        }
+
+        function addCustomDhikr() {
+            const input = document.getElementById('customDhikrInput');
+            const val = input.value.trim();
+            if (!val) return;
+            state.dhikrs.unshift(val);
+            state.currentDhikr = val;
+            state.count = 0;
+            input.value = '';
+            saveState();
+            updateUI();
+            closeModal('dhikrModal');
+            showToast('تمت إضافة الذكر الجديد');
+        }
+
+        function deleteCustomDhikr(idx) {
+            state.dhikrs.splice(idx, 1);
+            saveState();
+            renderDhikrList();
+        }
+
+        function renderMaterialsGrid() {
+            const grid = document.getElementById('materialsGrid');
+            grid.innerHTML = '';
+
+            MATERIALS.forEach(mat => {
+                const isSelected = mat.id === state.materialId;
+                const card = document.createElement('button');
+                card.onclick = () => {
+                    state.materialId = mat.id;
+                    saveState();
+                    updateUI();
+                    playBeadClickSound(false);
+                    closeModal('materialsModal');
+                    showToast(`خامة: ${mat.name}`);
+                };
+
+                card.className = `flex flex-col items-center p-3 rounded-2xl border text-center transition ${
+                    isSelected 
+                    ? 'bg-amber-400/20 border-amber-400 shadow-lg shadow-amber-400/10' 
+                    : 'bg-white/5 border-white/10 hover:bg-white/10'
+                }`;
+
+                card.innerHTML = `
+                    <div class="w-11 h-11 rounded-full mb-2 shadow-inner border border-white/20 flex items-center justify-center relative"
+                         style="background: radial-gradient(circle at 30% 30%, ${mat.highlightColor}, ${mat.baseColor} 60%, ${mat.shadowColor});">
+                        ${mat.pattern === 'gold_dots' ? '<span class="w-1.5 h-1.5 rounded-full bg-amber-300 shadow"></span>' : ''}
+                    </div>
+                    <span class="text-xs font-bold text-white leading-tight">${mat.name}</span>
+                `;
+                grid.appendChild(card);
+            });
+        }
+
+        function updateStatsModal() {
+            document.getElementById('statToday').textContent = state.stats.today.toLocaleString('ar-EG');
+            document.getElementById('statTotal').textContent = state.stats.total.toLocaleString('ar-EG');
+            document.getElementById('statStreak').textContent = `${state.stats.streak} ${state.stats.streak > 2 ? 'أيام' : 'يوم'}`;
+        }
+
+        function resetAllStats() {
+            state.stats = { today: 0, total: 0, lastDate: new Date().toDateString(), streak: 1 };
+            state.count = 0;
+            saveState();
+            updateUI();
+            closeModal('statsModal');
+            showToast('تمت إعادة ضبط الإحصائيات');
+        }
+
+        // تنزيل الكود كملف HTML جاهز مباشرة
+        function downloadAppCode() {
+            try {
+                const htmlContent = "<!DOCTYPE html>\n" + document.documentElement.outerHTML;
+                const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'SAB7A-index.html';
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+                showToast('جاري تنزيل ملف التطبيق SAB7A-index.html');
+            } catch (e) {
+                showToast('يمكنك نسخ الكود مباشرة من المحرر');
+            }
+        }
+
+        function shareApp() {
+            const shareText = "جرب تطبيق السبحة الرقمية الفاخرة SAB7A بتصميم واقعي ثلاثي الأبعاد:";
+            if (navigator.share) {
+                navigator.share({
+                    title: 'SAB7A - السبحة الرقمية الفاخرة',
+                    text: shareText,
+                    url: window.location.href
+                }).catch(() => {});
+            } else {
+                const tempInput = document.createElement('input');
+                tempInput.value = window.location.href;
+                document.body.appendChild(tempInput);
+                tempInput.select();
+                document.execCommand('copy');
+                document.body.removeChild(tempInput);
+                showToast('تم نسخ رابط التطبيق للمشاركة');
+            }
+        }
+
+        let toastTimer;
+        function showToast(msg) {
+            const toast = document.getElementById('toastMsg');
+            toast.textContent = msg;
+            toast.classList.remove('opacity-0', '-translate-y-3');
+            toast.classList.add('opacity-100', 'translate-y-0');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toast.classList.remove('opacity-100', 'translate-y-0');
+                toast.classList.add('opacity-0', '-translate-y-3');
+            }, 2400);
+        }
+
+        /* ============================================================================
+           8. التشغيل الأولي عند تحميل الصفحة (Initialization)
+           ============================================================================ */
+        window.addEventListener('resize', resizeCanvas);
+
+        window.onload = function () {
+            loadState();
+            resizeCanvas();
+            updateUI();
+            renderLoop();
+        };
+    </script>
+</body>
+</html>
